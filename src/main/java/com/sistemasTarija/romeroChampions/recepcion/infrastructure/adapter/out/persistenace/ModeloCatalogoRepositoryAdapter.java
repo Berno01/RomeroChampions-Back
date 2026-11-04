@@ -7,7 +7,10 @@ import com.sistemasTarija.romeroChampions.recepcion.infrastructure.adapter.out.p
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -18,11 +21,16 @@ public class ModeloCatalogoRepositoryAdapter implements ModeloCatalogoPersistanc
     @Override
     public List<ResumenModeloDTO> obtenerListadoModelos() {
         List<ResumenModeloDTO> resumen = repository.obtenerListadoModelos();
-        
-        // Poblar los códigos de cada modelo con una query adicional eficiente
+
+        Map<Integer, List<String>> codigosPorModelo = new LinkedHashMap<>();
+        for (Object[] fila : repository.findCodigosDeModelosActivos()) {
+            Integer idModelo = (Integer) fila[0];
+            String codigo = (String) fila[1];
+            codigosPorModelo.computeIfAbsent(idModelo, id -> new ArrayList<>()).add(codigo);
+        }
+
         resumen.forEach(dto -> {
-            List<String> codigos = repository.findCodigosByModeloId(dto.getIdModelo());
-            dto.setCodigos(codigos);
+            dto.setCodigos(codigosPorModelo.getOrDefault(dto.getIdModelo(), List.of()));
         });
         
         return resumen;

@@ -14,7 +14,8 @@ import java.util.List;
 public class ResumenPrendaDTO {
     private Integer idModelo;
     private String nombreModelo;
-    private Double precio;
+    private Double precio;          // Precio minimo entre los colores (precio "desde")
+    private Double precioMaximo;    // Precio maximo entre los colores (igual a precio si no varia)
     private String nombreMarca;
     private String nombreCategoria;
     private String fotoPortada; // Una sola foto representativa
@@ -24,12 +25,13 @@ public class ResumenPrendaDTO {
     private List<String> tallas;  // Array de tallas únicas disponibles
     
     // Constructor usado por la query JPQL (sin códigos ni tallas)
-    public ResumenPrendaDTO(Integer idModelo, String nombreModelo, Double precio, 
-                           String nombreMarca, String nombreCategoria, String fotoPortada, 
+    public ResumenPrendaDTO(Integer idModelo, String nombreModelo, Double precio, Double precioMaximo,
+                           String nombreMarca, String nombreCategoria, String fotoPortada,
                            Long stockTotal, Boolean pocasUnidades) {
         this.idModelo = idModelo;
         this.nombreModelo = nombreModelo;
         this.precio = precio;
+        this.precioMaximo = precioMaximo;
         this.nombreMarca = nombreMarca;
         this.nombreCategoria = nombreCategoria;
         this.fotoPortada = fotoPortada;

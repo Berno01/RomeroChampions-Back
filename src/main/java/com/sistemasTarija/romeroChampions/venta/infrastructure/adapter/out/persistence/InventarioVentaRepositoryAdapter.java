@@ -10,7 +10,10 @@ import com.sistemasTarija.romeroChampions.venta.infrastructure.adapter.out.persi
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -52,14 +55,18 @@ public class InventarioVentaRepositoryAdapter implements InventarioPersistancePo
     @Override
     public List<ResumenPrendaDTO> obtenerListadoResumen(Integer idSucursal) {
         List<ResumenPrendaDTO> resumen = repository.obtenerListadoResumen(idSucursal);
-        
-        // Poblar los códigos y tallas de cada modelo con queries adicionales eficientes
+
+        Map<Integer, List<String>> codigosPorModelo = new LinkedHashMap<>();
+        repository.findCodigosDeModelosActivos().forEach(row ->
+                codigosPorModelo.computeIfAbsent((Integer) row[0], id -> new ArrayList<>()).add((String) row[1]));
+
+        Map<Integer, List<String>> tallasPorModelo = new LinkedHashMap<>();
+        repository.findTallasPorModeloEnSucursal(idSucursal).forEach(row ->
+                tallasPorModelo.computeIfAbsent((Integer) row[0], id -> new ArrayList<>()).add((String) row[1]));
+
         resumen.forEach(dto -> {
-            List<String> codigos = repository.findCodigosByModeloId(dto.getIdModelo());
-            dto.setCodigos(codigos);
-            
-            List<String> tallas = repository.findTallasByModeloIdAndSucursal(dto.getIdModelo(), idSucursal);
-            dto.setTallas(tallas);
+            dto.setCodigos(codigosPorModelo.getOrDefault(dto.getIdModelo(), List.of()));
+            dto.setTallas(tallasPorModelo.getOrDefault(dto.getIdModelo(), List.of()));
         });
         
         return resumen;

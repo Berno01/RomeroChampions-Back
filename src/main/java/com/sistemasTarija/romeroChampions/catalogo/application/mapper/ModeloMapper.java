@@ -53,6 +53,8 @@ public class ModeloMapper {
                 .idColor(request.getIdColor())
                 .codigo(request.getCodigo())
                 .fotoUrl(request.getFotoUrl())
+                .precio(request.getPrecio())
+                .costoActual(request.getCostoActual())
                 .fotos(fotos)
                 .build();
     }
@@ -91,7 +93,7 @@ public class ModeloMapper {
         List<ModeloListadoDTO.ModeloColorListadoDTO> coloresDTO = new ArrayList<>();
         if (modelo.getColores() != null) {
             coloresDTO = modelo.getColores().stream()
-                    .map(this::toModeloColorListadoDTO)
+                    .map(mc -> toModeloColorListadoDTO(mc, modelo))
                     .collect(Collectors.toList());
         }
 
@@ -106,13 +108,15 @@ public class ModeloMapper {
                 .build();
     }
 
-    private ModeloListadoDTO.ModeloColorListadoDTO toModeloColorListadoDTO(ModeloColor modeloColor) {
+    private ModeloListadoDTO.ModeloColorListadoDTO toModeloColorListadoDTO(ModeloColor modeloColor, Modelo modelo) {
         if (modeloColor == null) return null;
         
         return ModeloListadoDTO.ModeloColorListadoDTO.builder()
                 .id(modeloColor.getId())
                 .codigo(modeloColor.getCodigo())
                 .fotoUrl(modeloColor.getFotoUrl())
+                .precio(modeloColor.getPrecio())
+                .precioEfectivo(firstNonNull(modeloColor.getPrecio(), modelo.getPrecio()))
                 .color(catalogoMapper.toColorDTO(modeloColor.getColor()))
                 .build();
     }
@@ -124,7 +128,7 @@ public class ModeloMapper {
         List<ModeloDTO.ModeloColorDTO> coloresDTO = new ArrayList<>();
         if (modelo.getColores() != null) {
             coloresDTO = modelo.getColores().stream()
-                    .map(this::toModeloColorDTO)
+                    .map(mc -> toModeloColorDTO(mc, modelo))
                     .collect(Collectors.toList());
         }
 
@@ -141,7 +145,7 @@ public class ModeloMapper {
                 .build();
     }
 
-    private ModeloDTO.ModeloColorDTO toModeloColorDTO(ModeloColor modeloColor) {
+    private ModeloDTO.ModeloColorDTO toModeloColorDTO(ModeloColor modeloColor, Modelo modelo) {
         if (modeloColor == null) return null;
 
         List<ModeloDTO.VarianteDTO> variantesDTO = new ArrayList<>();
@@ -156,9 +160,17 @@ public class ModeloMapper {
                 .codigo(modeloColor.getCodigo())
                 .fotoUrl(modeloColor.getFotoUrl())
                 .fotos(toFotoUrlList(modeloColor.getFotos()))
+                .precio(modeloColor.getPrecio())
+                .costoActual(modeloColor.getCostoActual())
+                .precioEfectivo(firstNonNull(modeloColor.getPrecio(), modelo.getPrecio()))
+                .costoEfectivo(firstNonNull(modeloColor.getCostoActual(), modelo.getCostoActual()))
                 .color(catalogoMapper.toColorDTO(modeloColor.getColor()))
                 .variantes(variantesDTO)
                 .build();
+    }
+
+    private static Double firstNonNull(Double propio, Double heredado) {
+        return propio != null ? propio : heredado;
     }
 
     private List<String> toFotoUrlList(List<ModeloColorFoto> fotos) {

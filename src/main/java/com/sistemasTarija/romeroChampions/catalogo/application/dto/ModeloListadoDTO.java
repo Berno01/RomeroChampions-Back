@@ -34,6 +34,8 @@ public class ModeloListadoDTO {
         private Integer id;
         private String codigo;
         private String fotoUrl;
+        private Double precio;          // precio propio del color (null = hereda del modelo)
+        private Double precioEfectivo;  // precio que realmente se aplica
         private ColorDTO color;
     }
 }

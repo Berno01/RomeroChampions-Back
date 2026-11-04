@@ -53,6 +53,14 @@ public interface ModeloCatalogoRepository extends JpaRepository<ModeloCatalogoEn
             "AND m.estado = true " +
             "ORDER BY col.nombre, t.nombre")
     List<ModeloRawDTO> obtenerDetalleModeloRaw(@Param("idModelo") Integer idModelo);
+
+    /**
+     * Obtiene en una sola consulta los códigos de todos los modelos activos.
+     */
+    @Query("SELECT mc.modelo.id, mc.codigo FROM ModeloColorCatalogoEntity mc " +
+           "WHERE mc.modelo.estado = true AND mc.codigo IS NOT NULL " +
+           "ORDER BY mc.modelo.id, mc.codigo")
+    List<Object[]> findCodigosDeModelosActivos();
     
     /**
      * Obtiene solo los códigos de los colores de un modelo (query optimizada)

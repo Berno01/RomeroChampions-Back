@@ -12,5 +12,6 @@ public class ColorDTO {
     private String codigoHex;
     private String codigoModeloColor;  // Código único del modelo-color
     private String fotoUrl;
+    private Double precio;             // Precio efectivo de este color
     private List<TallaDTO> tallas = new ArrayList<>();
 }

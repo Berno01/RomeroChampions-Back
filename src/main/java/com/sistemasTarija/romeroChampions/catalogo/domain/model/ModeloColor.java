@@ -15,6 +15,9 @@ public class ModeloColor {
     private Integer id;
     private String codigo;
     private String fotoUrl;
+    // Precio/costo propios del color. Si son null se hereda el del Modelo.
+    private Double precio;
+    private Double costoActual;
     private Integer idColor;
     private Color color;
 

@@ -29,11 +29,13 @@ public class InventarioService implements FindCatalogoUseCase {
 
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<ResumenPrendaDTO> getListadoGeneral(Integer idSucursal) {
         return catalogoPort.obtenerListadoResumen(idSucursal);
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DetallePrendaDTO getDetalleModelo(Integer idModelo, Integer idSucursal) {
         List<InventarioRawDTO> rawList = catalogoPort.obtenerDetalleModeloRaw(idSucursal, idModelo);
 
@@ -66,6 +68,7 @@ public class InventarioService implements FindCatalogoUseCase {
             colorDTO.setCodigoHex(infoVisualColor.getCodigoHex());
             colorDTO.setCodigoModeloColor(infoVisualColor.getCodigoModeloColor());
             colorDTO.setFotoUrl(infoVisualColor.getFotoUrl());
+            colorDTO.setPrecio(infoVisualColor.getPrecioColor());
 
             List<TallaDTO> listaTallas = listaVariantesDelColor.stream()
                     .map(item -> new TallaDTO(

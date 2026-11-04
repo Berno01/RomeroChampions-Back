@@ -10,6 +10,7 @@ import com.sistemasTarija.romeroChampions.recepcion.domain.exception.RecepcionFa
 import com.sistemasTarija.romeroChampions.recepcion.infrastructure.adapter.out.persistenace.dto.ModeloRawDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,11 +25,13 @@ public class ModeloCatalogoService implements FindModeloCatalogoUseCase {
     private final ModeloCatalogoPersistancePort catalogoPort;
 
     @Override
+    @Transactional(readOnly = true)
     public List<ResumenModeloDTO> getListadoModelos() {
         return catalogoPort.obtenerListadoModelos();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public DetalleModeloDTO getDetalleModelo(Integer idModelo) {
         List<ModeloRawDTO> rawList = catalogoPort.obtenerDetalleModeloRaw(idModelo);
 

@@ -26,6 +26,13 @@ public class ModeloColorCatalogoEntity {
     @Column(name = "foto_url")
     private String fotoUrl;
 
+    // Precio/costo propios del color (nullable: si es null se usa el del modelo)
+    @Column(name = "precio")
+    private Double precio;
+
+    @Column(name = "costo_actual")
+    private Double costoActual;
+
     @ManyToOne
     @JoinColumn(name = "id_modelo")
     private ModeloCatalogoEntity modelo;

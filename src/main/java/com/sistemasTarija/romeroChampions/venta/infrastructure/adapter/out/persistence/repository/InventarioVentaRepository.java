@@ -20,12 +20,19 @@ public interface InventarioVentaRepository extends JpaRepository<InventarioVenta
     @Query("SELECT i FROM InventarioVentaEntity i WHERE i.variante.id = :idVariante AND i.idSucursal = :idSucursal")
     Optional<InventarioVentaEntity> findByIdVarianteAndIdSucursal(@Param("idVariante") Integer idVariante, @Param("idSucursal") Integer idSucursal);
 
-       @Query("SELECT v.modeloColor.modelo.costoActual FROM VarianteEntity v WHERE v.id = :idVariante")
-       Optional<Double> findCostoActualByIdVariante(@Param("idVariante") Integer idVariante);
+    /**
+     * Costo vigente de la variante: el costo propio del color y, si no tiene, el del modelo.
+     * Se usa para congelar el costo en detalle_venta al momento de la venta.
+     */
+    @Query("SELECT COALESCE(mc.costoActual, m.costoActual) FROM VarianteEntity v " +
+           "JOIN v.modeloColor mc " +
+           "JOIN mc.modelo m " +
+           "WHERE v.id = :idVariante")
+    Optional<Double> findCostoActualByIdVariante(@Param("idVariante") Integer idVariante);
 
     @Query("SELECT new com.sistemasTarija.romeroChampions.venta.infrastructure.adapter.out.persistence.dto.InventarioRawDTO(" +
            "m.id, m.nombre, m.precio, ma.nombre, c.nombre, e.nombre, " +
-           "co.nombre, co.codigoHex, mc.codigo, mc.fotoUrl, " +
+           "co.nombre, co.codigoHex, mc.codigo, mc.fotoUrl, COALESCE(mc.precio, m.precio), " +
            "v.id, t.nombre, i.stockInventario) " +
            "FROM InventarioVentaEntity i " +
            "JOIN i.variante v " +
@@ -40,7 +47,8 @@ public interface InventarioVentaRepository extends JpaRepository<InventarioVenta
     List<InventarioRawDTO> obtenerDetalleModeloRaw(@Param("idSucursal") Integer idSucursal, @Param("idModelo") Integer idModelo);
 
     @Query("SELECT new com.sistemasTarija.romeroChampions.venta.application.dto.catalogo.ResumenPrendaDTO(" +
-           "m.id, m.nombre, m.precio, ma.nombre, c.nombre, " +
+           "m.id, m.nombre, MIN(COALESCE(mc.precio, m.precio)), MAX(COALESCE(mc.precio, m.precio)), " +
+           "ma.nombre, c.nombre, " +
            "(SELECT MAX(mc_sub.fotoUrl) FROM ModeloColorEntity mc_sub WHERE mc_sub.modelo.id = m.id), " +
            "SUM(i.stockInventario), " +
            "CASE WHEN SUM(i.stockInventario) < 5 THEN true ELSE false END) " +
@@ -51,8 +59,19 @@ public interface InventarioVentaRepository extends JpaRepository<InventarioVenta
            "JOIN m.marca ma " +
            "JOIN m.categoria c " +
            "WHERE i.idSucursal = :idSucursal AND i.estado = true AND m.estado = true " +
-           "GROUP BY m.id, m.nombre, m.precio, ma.nombre, c.nombre")
+           "GROUP BY m.id, m.nombre, ma.nombre, c.nombre")
     List<ResumenPrendaDTO> obtenerListadoResumen(@Param("idSucursal") Integer idSucursal);
+
+    @Query("SELECT mc.modelo.id, mc.codigo FROM ModeloColorEntity mc " +
+           "WHERE mc.codigo IS NOT NULL AND mc.modelo.estado = true " +
+           "ORDER BY mc.modelo.id, mc.codigo")
+    List<Object[]> findCodigosDeModelosActivos();
+
+    @Query("SELECT DISTINCT mc.modelo.id, t.nombre FROM InventarioVentaEntity i " +
+           "JOIN i.variante v JOIN v.modeloColor mc JOIN v.talla t " +
+           "WHERE i.idSucursal = :idSucursal AND i.estado = true " +
+           "ORDER BY mc.modelo.id, t.nombre")
+    List<Object[]> findTallasPorModeloEnSucursal(@Param("idSucursal") Integer idSucursal);
     
     /**
      * Obtiene solo los códigos de los colores de un modelo (query optimizada)

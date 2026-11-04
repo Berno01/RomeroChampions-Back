@@ -15,6 +15,13 @@ public class ModeloColorEntity {
     @Column(name = "foto_url")
     private String fotoUrl;
 
+    // Precio/costo propios del color (null = hereda del modelo)
+    @Column(name = "precio")
+    private Double precio;
+
+    @Column(name = "costo_actual")
+    private Double costoActual;
+
     @ManyToOne @JoinColumn(name = "id_modelo")
     private ModeloEntity modelo;
 

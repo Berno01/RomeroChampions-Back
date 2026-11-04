@@ -6,6 +6,7 @@ import com.sistemasTarija.romeroChampions.catalogo.application.dto.RegistrarMode
 import com.sistemasTarija.romeroChampions.catalogo.application.mapper.ModeloMapper;
 import com.sistemasTarija.romeroChampions.catalogo.application.port.in.ManageModeloUseCase;
 import com.sistemasTarija.romeroChampions.catalogo.application.port.out.ModeloPersistencePort;
+import com.sistemasTarija.romeroChampions.catalogo.domain.exception.ModeloColorFailedException;
 import com.sistemasTarija.romeroChampions.catalogo.domain.exception.ModeloFailedException;
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.Modelo;
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.ModeloColor;
@@ -32,6 +33,7 @@ public class ModeloService implements ManageModeloUseCase {
         // 1. Map Request to Domain
         Modelo modelo = modeloMapper.toDomain(request);
         modelo.setEstado(true);
+        validatePreciosColores(modelo);
         // 2. Generate Combinations (Business Logic)
         generateCombinations(modelo, request.getIdsTallas());
 
@@ -52,6 +54,7 @@ public class ModeloService implements ManageModeloUseCase {
         // 2. Map Request to new Domain object
         Modelo modeloToUpdate = modeloMapper.toDomain(request);
         modeloToUpdate.setId(id);
+        validatePreciosColores(modeloToUpdate);
         modeloToUpdate.setEstado(existingModelo.getEstado()); // Preserve state or update if needed? Usually update doesn't change logical delete state unless specified.
 
         // 3. Generate Combinations (Business Logic)
@@ -94,6 +97,22 @@ public class ModeloService implements ManageModeloUseCase {
         
         modelo.setEstado(false);
         modeloPersistencePort.saveModelo(modelo);
+    }
+
+    /**
+     * Precio/costo por color son opcionales (null = hereda del modelo),
+     * pero si vienen deben ser valores validos.
+     */
+    private void validatePreciosColores(Modelo modelo) {
+        if (modelo.getColores() == null) return;
+        for (ModeloColor color : modelo.getColores()) {
+            if (color.getPrecio() != null && color.getPrecio() <= 0) {
+                throw new ModeloColorFailedException("El precio del color " + color.getCodigo() + " debe ser mayor a 0");
+            }
+            if (color.getCostoActual() != null && color.getCostoActual() < 0) {
+                throw new ModeloColorFailedException("El costo del color " + color.getCodigo() + " no puede ser negativo");
+            }
+        }
     }
 
     private void generateCombinations(Modelo modelo, List<Integer> idsTallas) {

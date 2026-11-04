@@ -46,5 +46,10 @@ public class RegistrarModeloRequest {
         private String fotoUrl;
         @JsonProperty("fotos")
         private List<String> fotos;
+        // Opcionales: si vienen null se hereda el precio/costo del modelo
+        @JsonProperty("precio")
+        private Double precio;
+        @JsonProperty("costoActual")
+        private Double costoActual;
     }
 }

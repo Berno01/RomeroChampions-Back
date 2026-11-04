@@ -19,6 +19,7 @@ public class InventarioRawDTO {
     private String codigoHex;
     private String codigoModeloColor;  // Código único del modelo-color
     private String fotoUrl;
+    private Double precioColor;        // COALESCE(modelo_color.precio, modelo.precio)
 
     // Datos de Inventario (Talla y Stock)
     private Integer idVariante;

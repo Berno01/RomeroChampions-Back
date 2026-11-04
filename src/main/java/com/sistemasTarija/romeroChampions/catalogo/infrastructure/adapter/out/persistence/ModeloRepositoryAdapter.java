@@ -96,6 +96,8 @@ public class ModeloRepositoryAdapter implements ModeloPersistencePort {
                 // El color YA EXISTE: actualizar foto, codigo y recrear variantes
                 existingColor.setFotoUrl(modeloColor.getFotoUrl());
                 existingColor.setCodigo(modeloColor.getCodigo());
+                existingColor.setPrecio(modeloColor.getPrecio());
+                existingColor.setCostoActual(modeloColor.getCostoActual());
                 updateVariantes(existingColor, modeloColor);
                 replaceFotos(existingColor, modeloColor);
             } else {
@@ -103,6 +105,8 @@ public class ModeloRepositoryAdapter implements ModeloPersistencePort {
                 ModeloColorCatalogoEntity newColor = new ModeloColorCatalogoEntity();
                 newColor.setFotoUrl(modeloColor.getFotoUrl());
                 newColor.setCodigo(modeloColor.getCodigo());
+                newColor.setPrecio(modeloColor.getPrecio());
+                newColor.setCostoActual(modeloColor.getCostoActual());
                 newColor.setIdColor(modeloColor.getIdColor());
                 newColor.setModelo(existingEntity);
                 newColor.setVariantes(new ArrayList<>());

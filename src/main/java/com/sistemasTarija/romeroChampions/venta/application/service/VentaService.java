@@ -157,6 +157,16 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
             throw new VentaFailedException("Para ventas a CREDITO, el cliente es obligatorio.");
         }
 
+        // Costos congelados de la venta original (Key: idVariante, Value: costo unitario al vender).
+        // Al editar NO se debe recalcular el costo de los items que ya existian, porque el
+        // costo del producto pudo cambiar despues de la venta y se perderia el control historico.
+        java.util.Map<Integer, Double> costosOriginales = new java.util.HashMap<>();
+        for (DetalleVenta detalleAntiguo : ventaAntigua.getDetalleVenta()) {
+            if (detalleAntiguo.getCostoUnitario() != null) {
+                costosOriginales.putIfAbsent(detalleAntiguo.getIdVariante(), detalleAntiguo.getCostoUnitario());
+            }
+        }
+
         Venta ventaNuevaDatos = mapper.toDomain(ventaDTO);
 
         // 2. Procesar nuevos items y calcular deltas
@@ -164,7 +174,7 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
             Integer idVariante = detalleNuevo.getIdVariante();
             Integer cantidadNueva = detalleNuevo.getCantidad();
             Integer idSucursal = ventaAntigua.getIdSucursal();
-            aplicarCostoYGanancia(detalleNuevo);
+            aplicarCostoYGanancia(detalleNuevo, costosOriginales.get(idVariante));
 
             Inventario inventario = inventarioPort.findByIdVarianteAndIdSucursal(idVariante, idSucursal)
                     .orElseThrow(() -> new InventarioFailedExeption("Inventario no encontrado para el item ID: " + idVariante));
@@ -334,9 +344,20 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
     }
 
     private void aplicarCostoYGanancia(DetalleVenta detalle) {
+        aplicarCostoYGanancia(detalle, null);
+    }
+
+    /**
+     * Congela el costo unitario en el detalle y calcula la ganancia.
+     * @param costoCongelado costo ya registrado en la venta original (edicion); si es null
+     *                       se toma el costo vigente del color/modelo.
+     */
+    private void aplicarCostoYGanancia(DetalleVenta detalle, Double costoCongelado) {
         Double precioUnitario = detalle.getPrecioUnitario() != null ? detalle.getPrecioUnitario() : 0.0;
         Integer cantidad = detalle.getCantidad() != null ? detalle.getCantidad() : 0;
-        Double costoUnitario = inventarioPort.findCostoActualByIdVariante(detalle.getIdVariante()).orElse(0.0);
+        Double costoUnitario = costoCongelado != null
+                ? costoCongelado
+                : inventarioPort.findCostoActualByIdVariante(detalle.getIdVariante()).orElse(0.0);
 
         detalle.setCostoUnitario(costoUnitario);
         detalle.setGananciaUnitaria(precioUnitario - costoUnitario);
