@@ -68,7 +68,8 @@ public class ModeloCatalogoService implements FindModeloCatalogoUseCase {
             List<TallaDTO> listaTallas = listaVariantesDelColor.stream()
                     .map(item -> new TallaDTO(
                             item.getIdVariante(),  // ID que se enviará al crear la recepción
-                            item.getNombreTalla()  // "S", "M", "L"
+                            item.getNombreTalla(), // "S", "M", "L"
+                            item.getIdTalla()
                     ))
                     .collect(Collectors.toList());
 

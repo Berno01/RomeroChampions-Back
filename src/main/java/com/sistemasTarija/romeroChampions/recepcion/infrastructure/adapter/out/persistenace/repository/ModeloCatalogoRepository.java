@@ -40,7 +40,8 @@ public interface ModeloCatalogoRepository extends JpaRepository<ModeloCatalogoEn
             "mc.codigo, " +             // codigoModeloColor
             "mc.fotoUrl, " +            // fotoUrl
             "v.id, " +                  // idVariante
-            "t.nombre) " +              // nombreTalla
+            "t.nombre, " +              // nombreTalla
+            "t.id) " +                  // idTalla
             "FROM ModeloCatalogoEntity m " +
             "JOIN m.marca ma " +
             "JOIN m.categoria cat " +

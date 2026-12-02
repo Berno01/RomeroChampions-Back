@@ -4,6 +4,7 @@ import com.sistemasTarija.romeroChampions.catalogo.application.port.out.ModeloPe
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.Modelo;
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.ModeloColor;
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.ModeloColorFoto;
+import com.sistemasTarija.romeroChampions.catalogo.domain.model.UsoVariante;
 import com.sistemasTarija.romeroChampions.catalogo.domain.model.Variante;
 import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.entity.ModeloCatalogoEntity;
 import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.entity.ModeloColorCatalogoEntity;
@@ -11,6 +12,7 @@ import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.pe
 import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.entity.VarianteCatalogoEntity;
 import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.mapper.ModeloPersistenceMapper;
 import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.repository.ModeloRepository;
+import com.sistemasTarija.romeroChampions.catalogo.infrastructure.adapter.out.persistence.repository.TallaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +25,98 @@ public class ModeloRepositoryAdapter implements ModeloPersistencePort {
 
     private final ModeloRepository modeloRepository;
     private final ModeloPersistenceMapper modeloPersistenceMapper;
+    private final TallaRepository tallaRepository;
+
+    @Override
+    public boolean existenTallas(List<Integer> idsTallas) {
+        Set<Integer> unicos = new HashSet<>(idsTallas);
+        return tallaRepository.findAllById(unicos).size() == unicos.size();
+    }
+
+    @Override
+    public List<UsoVariante> findUsoVariantes(Integer idModelo) {
+        return modeloRepository.findUsoVariantes(idModelo).stream()
+                .map(r -> new UsoVariante(
+                        toInt(r[0]), toInt(r[1]), toInt(r[2]),
+                        toLong(r[3]), toLong(r[4]), toLong(r[5])))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<Integer, String> findNombresTallas(Collection<Integer> idsTallas) {
+        Map<Integer, String> nombres = new HashMap<>();
+        tallaRepository.findAllById(new HashSet<>(idsTallas))
+                .forEach(t -> nombres.put(t.getId(), t.getNombre()));
+        return nombres;
+    }
+
+    @Override
+    public void limpiarInventarioSinStock(List<Integer> idsVariantes) {
+        if (idsVariantes != null && !idsVariantes.isEmpty()) {
+            modeloRepository.deleteInventarioSinStock(idsVariantes);
+        }
+    }
+
+    @Override
+    public int eliminarVariantesDeTalla(Integer idModelo, Integer idTalla) {
+        ModeloCatalogoEntity modelo = modeloRepository.findById(idModelo).orElse(null);
+        if (modelo == null || modelo.getColores() == null) {
+            return 0;
+        }
+        int borradas = 0;
+        for (ModeloColorCatalogoEntity color : modelo.getColores()) {
+            if (color.getVariantes() == null) continue;
+            int antes = color.getVariantes().size();
+            color.getVariantes().removeIf(v -> Objects.equals(v.getIdTalla(), idTalla));
+            borradas += antes - color.getVariantes().size();
+        }
+        if (borradas > 0) {
+            modeloRepository.save(modelo);
+        }
+        return borradas;
+    }
+
+    private static Integer toInt(Object o) {
+        return o == null ? null : ((Number) o).intValue();
+    }
+
+    private static long toLong(Object o) {
+        return o == null ? 0L : ((Number) o).longValue();
+    }
+
+    /**
+     * Solo AGREGA variantes: por cada color del modelo crea la variante de cada talla que falte.
+     * No borra ni modifica variantes existentes (tienen inventario y recepciones asociadas).
+     */
+    @Override
+    public int agregarVariantesFaltantes(Integer idModelo, List<Integer> idsTallas) {
+        ModeloCatalogoEntity modelo = modeloRepository.findById(idModelo).orElse(null);
+        if (modelo == null || modelo.getColores() == null) {
+            return 0;
+        }
+        int creadas = 0;
+        for (ModeloColorCatalogoEntity color : modelo.getColores()) {
+            if (color.getVariantes() == null) {
+                color.setVariantes(new ArrayList<>());
+            }
+            Set<Integer> existentes = color.getVariantes().stream()
+                    .map(VarianteCatalogoEntity::getIdTalla)
+                    .collect(Collectors.toSet());
+            for (Integer idTalla : idsTallas) {
+                if (existentes.add(idTalla)) {
+                    VarianteCatalogoEntity nueva = new VarianteCatalogoEntity();
+                    nueva.setIdTalla(idTalla);
+                    nueva.setModeloColor(color);
+                    color.getVariantes().add(nueva);
+                    creadas++;
+                }
+            }
+        }
+        if (creadas > 0) {
+            modeloRepository.save(modelo);
+        }
+        return creadas;
+    }
 
     @Override
     public Modelo saveModelo(Modelo modelo) {

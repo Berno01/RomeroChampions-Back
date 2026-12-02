@@ -21,4 +21,5 @@ public class ModeloRawDTO {
     private String fotoUrl;
     private Integer idVariante;
     private String nombreTalla;
+    private Integer idTalla;
 }

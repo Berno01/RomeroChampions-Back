@@ -16,4 +16,7 @@ public class TallaDTO {
     
     @JsonProperty("nombreTalla")
     private String nombreTalla; // "S", "M", "L", etc.
+
+    @JsonProperty("idTalla")
+    private Integer idTalla; // ID de la talla (para agregar tallas al modelo desde la matriz)
 }
