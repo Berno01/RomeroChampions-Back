@@ -14,4 +14,8 @@ public class VarianteEntity {
 
     @ManyToOne @JoinColumn(name = "id_talla")
     private TallaEntity talla;
+
+    // Solo lectura: la oferta se gestiona desde el modulo de inventario.
+    @Column(name = "precio_oferta", insertable = false, updatable = false)
+    private Double precioOferta;
 }

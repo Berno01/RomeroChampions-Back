@@ -4,6 +4,7 @@ import com.sistemasTarija.romeroChampions.venta.infrastructure.adapter.out.persi
 import com.sistemasTarija.romeroChampions.venta.infrastructure.adapter.out.persistence.dto.InventarioRawDTO;
 import com.sistemasTarija.romeroChampions.venta.application.dto.catalogo.ResumenPrendaDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,10 +31,24 @@ public interface InventarioVentaRepository extends JpaRepository<InventarioVenta
            "WHERE v.id = :idVariante")
     Optional<Double> findCostoActualByIdVariante(@Param("idVariante") Integer idVariante);
 
+    /**
+     * Regla "hasta agotar stock" de las ofertas. Mismo calculo de stock que el catalogo
+     * publico: SUM(stock_inventario) de todas las sucursales con estado_inventario = 1.
+     * flushAutomatically: el stock recien descontado en esta transaccion debe estar en BD
+     * antes de evaluar la suma.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE variante SET precio_oferta = NULL, oferta_hasta = NULL " +
+            "WHERE id_variante = :idVariante AND precio_oferta IS NOT NULL " +
+            "AND (SELECT COALESCE(SUM(i.stock_inventario), 0) FROM inventario i " +
+            "     WHERE i.id_variante = :idVariante AND i.estado_inventario = 1) <= 0",
+            nativeQuery = true)
+    int desactivarOfertaSiAgotada(@Param("idVariante") Integer idVariante);
+
     @Query("SELECT new com.sistemasTarija.romeroChampions.venta.infrastructure.adapter.out.persistence.dto.InventarioRawDTO(" +
            "m.id, m.nombre, m.precio, ma.nombre, c.nombre, e.nombre, " +
            "co.nombre, co.codigoHex, mc.codigo, mc.fotoUrl, COALESCE(mc.precio, m.precio), " +
-           "v.id, t.nombre, i.stockInventario) " +
+           "v.id, t.nombre, i.stockInventario, v.precioOferta) " +
            "FROM InventarioVentaEntity i " +
            "JOIN i.variante v " +
            "JOIN v.modeloColor mc " +
@@ -51,7 +66,9 @@ public interface InventarioVentaRepository extends JpaRepository<InventarioVenta
            "ma.nombre, c.nombre, " +
            "(SELECT MAX(mc_sub.fotoUrl) FROM ModeloColorEntity mc_sub WHERE mc_sub.modelo.id = m.id), " +
            "SUM(i.stockInventario), " +
-           "CASE WHEN SUM(i.stockInventario) < 5 THEN true ELSE false END) " +
+           "CASE WHEN SUM(i.stockInventario) < 5 THEN true ELSE false END, " +
+           "MAX(CASE WHEN v.precioOferta > 0 AND v.precioOferta < COALESCE(mc.precio, m.precio) " +
+           "         AND i.stockInventario > 0 THEN 1 ELSE 0 END)) " +
            "FROM InventarioVentaEntity i " +
            "JOIN i.variante v " +
            "JOIN v.modeloColor mc " +

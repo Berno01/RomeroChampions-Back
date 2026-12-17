@@ -3,6 +3,7 @@ package com.sistemasTarija.romeroChampions.inventario.application.service;
 import com.sistemasTarija.romeroChampions.inventario.application.dto.*;
 import com.sistemasTarija.romeroChampions.inventario.application.port.in.ConsultarInventarioUseCase;
 import com.sistemasTarija.romeroChampions.inventario.application.port.out.InventarioPersistencePort;
+import com.sistemasTarija.romeroChampions.inventario.application.port.out.OfertaPersistencePort;
 import com.sistemasTarija.romeroChampions.inventario.domain.exception.InventarioNotFoundException;
 import com.sistemasTarija.romeroChampions.inventario.domain.model.*;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 public class InventarioStockService implements ConsultarInventarioUseCase {
     
     private final InventarioPersistencePort persistencePort;
+    private final OfertaPersistencePort ofertaPort;
     
     @Override
     public List<InventarioResumenDTO> obtenerListadoGeneral() {
@@ -93,6 +95,9 @@ public class InventarioStockService implements ConsultarInventarioUseCase {
         );
         sucursalesDTOs.add(globalDTO);
         
+        // 9. Completar precio base, costo, oferta y stock global en cada celda
+        completarPrecios(sucursalesDTOs, ofertaPort.findPreciosByModelo(idModelo));
+
         detalleDTO.setSucursales(sucursalesDTOs);
         
         return detalleDTO;
@@ -280,6 +285,27 @@ public class InventarioStockService implements ConsultarInventarioUseCase {
             this.codigoHex = codigoHex;
             this.nombreTalla = nombreTalla;
             this.codigoModeloColor = codigoModeloColor;
+        }
+    }
+
+    /**
+     * Agrega a cada celda de la matriz los datos de precio de la variante.
+     * Son los mismos en todas las sucursales (la oferta es global).
+     */
+    private void completarPrecios(List<SucursalStockDTO> sucursales, Map<Integer, PrecioVariante> precios) {
+        for (SucursalStockDTO sucursal : sucursales) {
+            if (sucursal.getMatrizColorTalla() == null) continue;
+            for (Map<String, VarianteStockDTO> tallas : sucursal.getMatrizColorTalla().values()) {
+                for (VarianteStockDTO celda : tallas.values()) {
+                    if (celda == null || celda.getIdVariante() == null) continue;
+                    PrecioVariante pv = precios.get(celda.getIdVariante());
+                    if (pv == null) continue;
+                    celda.setPrecioBase(pv.precioBase());
+                    celda.setCosto(pv.costo());
+                    celda.setPrecioOferta(pv.precioOferta());
+                    celda.setStockGlobal(pv.stockGlobal());
+                }
+            }
         }
     }
 }

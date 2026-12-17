@@ -74,6 +74,7 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
                 throw new VentaFailedException("No se pudo completar la venta: " + e.getMessage(), e);
             }
             inventarioPort.save(inventario);
+            inventarioPort.desactivarOfertaSiAgotada(idVariante);
         }
         return ventaPort.save(venta);
     }
@@ -208,6 +209,9 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
                 }
             }
             inventarioPort.save(inventario);
+            // Si este cambio dejo la variante sin stock global, se le quita la oferta.
+            // (Si el stock subio no hace nada: una devolucion no reactiva ofertas.)
+            inventarioPort.desactivarOfertaSiAgotada(idVariante);
         }
 
         // 3. Procesar los ítems ELIMINADOS de la venta (quedaron en el mapa) -> Devolver todo al stock
@@ -294,6 +298,7 @@ public class VentaService implements CreateVentaUseCase, FindVentaUseCase, Updat
                 );
             }
             inventarioPort.save(inventario);
+            inventarioPort.desactivarOfertaSiAgotada(detalle.getIdVariante());
         }
         venta.setEstadoVenta(true);
         ventaPort.save(venta);

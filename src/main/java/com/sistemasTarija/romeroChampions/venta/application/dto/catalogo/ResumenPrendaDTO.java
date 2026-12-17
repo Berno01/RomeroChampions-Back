@@ -23,11 +23,12 @@ public class ResumenPrendaDTO {
     private Boolean pocasUnidades; // Calculado: true si stock < 5
     private List<String> codigos; // Array de códigos únicos de cada color del modelo
     private List<String> tallas;  // Array de tallas únicas disponibles
+    private Boolean enOferta;     // true si alguna variante con stock en la sucursal tiene oferta vigente
     
     // Constructor usado por la query JPQL (sin códigos ni tallas)
     public ResumenPrendaDTO(Integer idModelo, String nombreModelo, Double precio, Double precioMaximo,
                            String nombreMarca, String nombreCategoria, String fotoPortada,
-                           Long stockTotal, Boolean pocasUnidades) {
+                           Long stockTotal, Boolean pocasUnidades, Integer enOferta) {
         this.idModelo = idModelo;
         this.nombreModelo = nombreModelo;
         this.precio = precio;
@@ -37,5 +38,6 @@ public class ResumenPrendaDTO {
         this.fotoPortada = fotoPortada;
         this.stockTotal = stockTotal;
         this.pocasUnidades = pocasUnidades;
+        this.enOferta = enOferta != null && enOferta > 0;
     }
 }

@@ -48,6 +48,11 @@ public class InventarioVentaRepositoryAdapter implements InventarioPersistancePo
     }
 
     @Override
+    public void desactivarOfertaSiAgotada(Integer idVariante) {
+        repository.desactivarOfertaSiAgotada(idVariante);
+    }
+
+    @Override
     public List<InventarioRawDTO> obtenerDetalleModeloRaw(Integer idSucursal, Integer idModelo) {
         return repository.obtenerDetalleModeloRaw(idSucursal, idModelo);
     }

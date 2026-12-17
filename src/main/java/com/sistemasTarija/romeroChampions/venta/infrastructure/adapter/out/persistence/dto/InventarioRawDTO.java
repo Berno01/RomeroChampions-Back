@@ -25,4 +25,5 @@ public class InventarioRawDTO {
     private Integer idVariante;
     private String nombreTalla;
     private Integer stock;
+    private Double precioOferta;       // variante.precio_oferta (null = sin oferta)
 }

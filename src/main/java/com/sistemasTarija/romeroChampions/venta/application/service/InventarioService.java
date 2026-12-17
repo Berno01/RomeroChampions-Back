@@ -74,7 +74,8 @@ public class InventarioService implements FindCatalogoUseCase {
                     .map(item -> new TallaDTO(
                             item.getIdVariante(),
                             item.getNombreTalla(),
-                            item.getStock()
+                            item.getStock(),
+                            ofertaVigente(item.getPrecioOferta(), item.getPrecioColor())
                     ))
                     .collect(Collectors.toList());
 
@@ -136,5 +137,16 @@ public class InventarioService implements FindCatalogoUseCase {
         // decreaseStock ya valida que no quede negativo
         inventario.decreaseStock(cantidad);
         inventarioPort.save(inventario);
+        // Corregir/anular un drop tambien puede dejar la variante sin stock global.
+        inventarioPort.desactivarOfertaSiAgotada(idVariante);
+    }
+
+    /**
+     * Precio de oferta que el POS debe cobrar, o null si no aplica.
+     * Misma regla que el catalogo publico: positiva y menor al precio del color.
+     */
+    private static Double ofertaVigente(Double precioOferta, Double precioColor) {
+        if (precioOferta == null || precioColor == null) return null;
+        return precioOferta > 0 && precioOferta < precioColor ? precioOferta : null;
     }
 }
