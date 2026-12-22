@@ -16,6 +16,13 @@ public interface VarianteInventarioRepository extends JpaRepository<VarianteInve
             "WHERE v.modeloColor.id = :idModeloColor")
     List<VarianteInventarioEntity> findByModeloColorIdWithTalla(@Param("idModeloColor") Integer idModeloColor);
 
+    /** Todas las variantes de un modelo (con talla y color) en una sola consulta. */
+    @Query("SELECT v FROM VarianteInventarioEntity v " +
+            "JOIN FETCH v.modeloColor mc " +
+            "LEFT JOIN FETCH v.talla " +
+            "WHERE mc.modelo.id = :idModelo")
+    List<VarianteInventarioEntity> findByModeloIdWithTalla(@Param("idModelo") Integer idModelo);
+
     /*
      * ===================== OFERTAS =====================
      * Reglas compartidas con el catalogo publico (FE-Catalogo/be/.../SqlFragments.php):

@@ -18,6 +18,15 @@ public interface ModeloColorInventarioRepository extends JpaRepository<ModeloCol
     List<ModeloColorInventarioEntity> findByModeloIdWithColor(@Param("idModelo") Integer idModelo);
     
     /**
+     * Códigos de todos los modelos activos en UNA sola consulta (filas: [idModelo, codigo]).
+     * Reemplaza el N+1 de pedir los códigos modelo por modelo en el listado.
+     */
+    @Query("SELECT mc.modelo.id, mc.codigo FROM ModeloColorInventarioEntity mc " +
+            "WHERE mc.modelo.estado = true AND mc.codigo IS NOT NULL " +
+            "ORDER BY mc.modelo.id, mc.codigo")
+    List<Object[]> findCodigosDeModelosActivos();
+
+    /**
      * Obtiene solo los códigos de los colores de un modelo (query optimizada)
      */
     @Query("SELECT mc.codigo FROM ModeloColorInventarioEntity mc " +

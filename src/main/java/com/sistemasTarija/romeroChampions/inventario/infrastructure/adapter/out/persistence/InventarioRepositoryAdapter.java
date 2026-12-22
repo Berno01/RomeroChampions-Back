@@ -11,7 +11,10 @@ import com.sistemasTarija.romeroChampions.inventario.infrastructure.adapter.out.
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -34,49 +37,39 @@ public class InventarioRepositoryAdapter implements InventarioPersistencePort {
         // Query optimizada ejecutada directamente en BD
         List<InventarioResumenDTO> resumen = inventarioRepository.obtenerResumenGlobal();
         
-        // Poblar los códigos de cada modelo con una query adicional eficiente
-        resumen.forEach(dto -> {
-            List<String> codigos = modeloColorRepository.findCodigosByModeloId(dto.getIdModelo());
-            dto.setCodigos(codigos);
-        });
-        
+        // Códigos de todos los modelos en UNA consulta (antes era una consulta por modelo:
+        // con cientos de modelos y la BD remota, eso hacía el listado lentísimo).
+        Map<Integer, List<String>> codigosPorModelo = new HashMap<>();
+        for (Object[] fila : modeloColorRepository.findCodigosDeModelosActivos()) {
+            codigosPorModelo.computeIfAbsent((Integer) fila[0], id -> new ArrayList<>()).add((String) fila[1]);
+        }
+        resumen.forEach(dto -> dto.setCodigos(codigosPorModelo.getOrDefault(dto.getIdModelo(), List.of())));
+
         return resumen;
     }
-    
+
     @Override
     public Optional<Modelo> findModeloById(Integer idModelo) {
         Optional<ModeloInventarioEntity> modeloEntity = modeloRepository.findByIdWithRelations(idModelo);
-        
+
         if (modeloEntity.isEmpty()) {
             return Optional.empty();
         }
-        
-        // Cargar colores con sus variantes
+
         List<ModeloColorInventarioEntity> coloresEntities = modeloColorRepository.findByModeloIdWithColor(idModelo);
-        
-        // Para cada color, cargar sus variantes
-        for (ModeloColorInventarioEntity colorEntity : coloresEntities) {
-            List<VarianteInventarioEntity> variantesEntities = 
-                    varianteRepository.findByModeloColorIdWithTalla(colorEntity.getId());
-            // No necesitamos setear las variantes en la entity, pero las mapeamos después
-        }
-        
-        // Mapear a dominio
         Modelo modelo = modeloMapper.toDomain(modeloEntity.get(), coloresEntities);
-        
-        // Mapear variantes para cada color
-        for (int i = 0; i < coloresEntities.size(); i++) {
-            ModeloColorInventarioEntity colorEntity = coloresEntities.get(i);
-            List<VarianteInventarioEntity> variantesEntities = 
-                    varianteRepository.findByModeloColorIdWithTalla(colorEntity.getId());
-            
-            List<Variante> variantes = variantesEntities.stream()
-                    .map(modeloMapper::varianteToDomain)
-                    .collect(Collectors.toList());
-            
-            modelo.getColores().get(i).setVariantes(variantes);
+
+        // Todas las variantes del modelo en una sola consulta, agrupadas por color
+        Map<Integer, List<Variante>> variantesPorColor = new HashMap<>();
+        for (VarianteInventarioEntity v : varianteRepository.findByModeloIdWithTalla(idModelo)) {
+            variantesPorColor.computeIfAbsent(v.getModeloColor().getId(), id -> new ArrayList<>())
+                    .add(modeloMapper.varianteToDomain(v));
         }
-        
+        for (int i = 0; i < coloresEntities.size(); i++) {
+            modelo.getColores().get(i).setVariantes(
+                    variantesPorColor.getOrDefault(coloresEntities.get(i).getId(), new ArrayList<>()));
+        }
+
         return Optional.of(modelo);
     }
     
